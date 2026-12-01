@@ -5,6 +5,7 @@
   "description": "An offline viewer for annotated microscopy questions",
   "main": "app/main.cjs",
   "scripts": {
-    "start": "node app/start.cjs"
+    "start": "node app/start.cjs",
+    "build:win": "python scripts/build_windows.py"
   }
 }
