@@ -5,7 +5,9 @@
   "description": "An offline viewer for annotated microscopy questions",
   "main": "app/main.cjs",
   "scripts": {
-    "start": "node app/start.cjs",
+    "start": "npm run build:web && python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/web",
+    "start:desktop": "node app/start.cjs",
+    "build:web": "python3 scripts/build_web.py",
     "build:win": "python scripts/build_windows.py"
   }
 }

@@ -179,9 +179,17 @@ function startMode(nextMode) {
   el('caption').focus();
 }
 
+async function readQuestions() {
+  if (window.atlas) return window.atlas.readQuestions();
+  const response = await fetch('./pptx_extracted/slides.json');
+  if (!response.ok) throw new Error('slides.json returned HTTP ' + response.status);
+  const records = await response.json();
+  return records.map(record => ({ ...record, imageUrl: new URL(record.image_path, response.url).href }));
+}
+
 async function init() {
   try {
-    decks.viewer = await window.atlas.readQuestions();
+    decks.viewer = await readQuestions();
     if (!decks.viewer.length) {
       el('status').textContent = 'No questions in slides.json.';
       return;

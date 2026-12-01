@@ -87,3 +87,14 @@ ol { list-style: none; padding: 0; margin: 10px 0 0; }
 #answer-key dt { font-weight: 600; }
 #answer-key dd { margin: 2px 0 10px; }
 #answer-key dd:last-child { margin-bottom: 0; }
+@media (max-width: 600px) {
+  .masthead { flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
+  .picker { flex: 1 1 100%; }
+  .picker select { flex: 1; min-width: 0; }
+  main { padding-inline: 16px; }
+  #start-screen { margin: 40px auto; }
+  .mode-choices, .workspace { grid-template-columns: minmax(0, 1fr); }
+  #stage { height: clamp(270px, 52vh, 500px); }
+  aside { max-height: none; overflow: visible; }
+  #test-stats { gap: 6px 14px; }
+}
