@@ -167,8 +167,8 @@ function openStartScreen() {
 function startMode(nextMode) {
   mode = nextMode;
   const testing = mode === 'test';
-  if (testing) answerForm.reset();
   questions = testing ? shuffledTest() : decks.viewer;
+  if (testing) answerForm.reset(questions.length);
   el('start-screen').hidden = true;
   el('study-controls').hidden = false;
   el('viewer').hidden = false;

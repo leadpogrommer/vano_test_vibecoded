@@ -24,6 +24,10 @@ button, select:enabled { cursor: pointer; }
 select { width: clamp(160px, 25vw, 320px); padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: inherit; text-overflow: ellipsis; }
 main { max-width: 1540px; margin: auto; padding: 0 clamp(22px, 4vw, 72px) 25px; }
 .question-header { padding: clamp(20px, 3vh, 36px) 0 22px; }
+#test-stats { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 14px 0 0; font-variant-numeric: tabular-nums; }
+#test-stats div { display: flex; align-items: baseline; gap: 7px; }
+#test-stats dt { color: #50665a; font-size: 13px; }
+#test-stats dd { margin: 0; font-size: 14px; font-weight: 650; }
 .eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .13em; color: #536e5e; margin: 0 0 9px; }
 h1 { font-family: "PT Serif", Georgia, "DejaVu Serif", serif; font-weight: 500; font-size: clamp(25px, 2.7vw, 41px); line-height: 1.17; letter-spacing: -.035em; margin: 0; text-wrap: balance; }
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 25%, 340px); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
@@ -70,6 +74,8 @@ ol { list-style: none; padding: 0; margin: 10px 0 0; }
 .answer-field { display: grid; position: relative; margin-top: 18px; }
 #answers label { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
 #answers input { width: 100%; padding: 9px; font: inherit; font-size: 14px; border: 1px solid #aebfb2; border-radius: 5px; }
+#answers input[data-result="correct"] { background: #64fa81; border-color: #127537; color: #082912; }
+#answers input[data-result="incorrect"] { background: #ff6b70; border-color: #aa1731; color: #330510; }
 .suggestions { position: absolute; z-index: 1; inset: 100% 0 auto; background: white; list-style: none; max-height: 135px; overflow-y: auto; overscroll-behavior: contain; margin: 4px 0 0; padding: 3px; border: 1px solid var(--line); border-radius: 5px; }
 .suggestions li { padding: 6px; cursor: pointer; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 .suggestions li:hover, .suggestions li[aria-selected="true"] { background: #e6eedd; }

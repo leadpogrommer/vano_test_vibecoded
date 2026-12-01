@@ -80,14 +80,28 @@ function createAnswerForm(records) {
   const key = document.getElementById('answer-key');
   const correctTitle = document.getElementById('correct-title');
   const correctLabel = document.getElementById('correct-label');
+  const stats = document.getElementById('test-stats');
   const submit = form.querySelector('button');
   const closeTitles = enableSuggestions(title, records.map(record => record.slide_title));
   const closeLabels = enableSuggestions(label, records.flatMap(record => record.labels.map(item => item.label)));
   const attempts = new Map();
+  let testSize = 0;
   let current;
+
+  function updateStats() {
+    const scores = Array.from(attempts.values(), attempt => attempt.firstResult).filter(Boolean);
+    document.getElementById('answered-count').textContent = scores.length + ' / ' + testSize;
+    for (const field of ['title', 'label']) {
+      const correct = scores.filter(score => score[field]).length;
+      document.getElementById(field + '-accuracy').textContent = scores.length
+        ? Math.round(100 * correct / scores.length) + '% (' + correct + '/' + scores.length + ')' : '—';
+    }
+  }
 
   function refresh() {
     const attempt = attempts.get(current);
+    title.dataset.result = attempt.result ? (attempt.result.title ? 'correct' : 'incorrect') : '';
+    label.dataset.result = attempt.result ? (attempt.result.label ? 'correct' : 'incorrect') : '';
     verdict.textContent = attempt.feedback;
     key.hidden = !attempt.feedback;
     correctTitle.textContent = attempt.feedback ? current.slide_title : '';
@@ -96,7 +110,7 @@ function createAnswerForm(records) {
   }
 
   form.addEventListener('input', () => {
-    attempts.set(current, { title: title.value, label: label.value, feedback: '' });
+    Object.assign(attempts.get(current), { title: title.value, label: label.value, feedback: '', result: null });
     refresh();
   });
   form.addEventListener('submit', event => {
@@ -106,6 +120,11 @@ function createAnswerForm(records) {
     const attempt = attempts.get(current);
     const titleCorrect = answerKey(title.value) === answerKey(current.slide_title);
     const labelCorrect = answerKey(label.value) === answerKey(current.labels[0].label);
+    attempt.result = { title: titleCorrect, label: labelCorrect };
+    if (!attempt.firstResult) {
+      attempt.firstResult = attempt.result;
+      updateStats();
+    }
     if (titleCorrect && labelCorrect) attempt.feedback = 'Both answers are correct.';
     else if (titleCorrect) attempt.feedback = 'Only the image title is correct.';
     else if (labelCorrect) attempt.feedback = 'Only the label is correct.';
@@ -117,6 +136,7 @@ function createAnswerForm(records) {
     closeTitles();
     closeLabels();
     form.hidden = !question;
+    stats.hidden = !question;
     if (!question) return;
     current = question;
     if (!attempts.has(current)) attempts.set(current, { title: '', label: '', feedback: '' });
@@ -125,5 +145,10 @@ function createAnswerForm(records) {
     label.value = attempt.label;
     refresh();
   }
-  return { show, reset: () => attempts.clear() };
+  function reset(total) {
+    attempts.clear();
+    testSize = total;
+    updateStats();
+  }
+  return { show, reset };
 }
