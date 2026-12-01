@@ -58,3 +58,26 @@ ol { list-style: none; padding: 0; margin: 10px 0 0; }
   aside { padding: 15px 9px; }
   .picker label { display: none; }
 }
+#start-screen { max-width: 760px; margin: clamp(60px, 16vh, 160px) auto; }
+.mode-choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 24px; }
+.mode-choices button { display: grid; align-content: start; gap: 12px; padding: 26px; border: 1px solid var(--line); border-radius: 12px; background: white; text-align: left; color: var(--green); }
+.mode-choices strong { font-size: 20px; }
+.mode-choices span { line-height: 1.5; font-size: 14px; }
+.mode-choices button:hover { border-color: #708d7d; }
+#test-mode, #answers button { color: white; background: var(--green); }
+#home { background: transparent; color: var(--green); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+#answers { display: flex; flex-direction: column; padding: 0 3px 4px; }
+.answer-field { display: grid; position: relative; margin-top: 18px; }
+#answers label { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+#answers input { width: 100%; padding: 9px; font: inherit; font-size: 14px; border: 1px solid #aebfb2; border-radius: 5px; }
+.suggestions { position: absolute; z-index: 1; inset: 100% 0 auto; background: white; list-style: none; max-height: 135px; overflow-y: auto; overscroll-behavior: contain; margin: 4px 0 0; padding: 3px; border: 1px solid var(--line); border-radius: 5px; }
+.suggestions li { padding: 6px; cursor: pointer; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.suggestions li:hover, .suggestions li[aria-selected="true"] { background: #e6eedd; }
+#answers button { border: 0; border-radius: 6px; padding: 10px 12px; align-self: flex-start; margin-top: 20px; font-size: 13px; font-weight: 600; }
+#answers button:disabled { opacity: .48; cursor: default; }
+#feedback { margin: 12px 0 0; font-size: 14px; line-height: 1.5; }
+#verdict { margin: 0; }
+#answer-key { margin: 10px 0 0; padding: 12px; background: #eff4eb; border-radius: 6px; }
+#answer-key dt { font-weight: 600; }
+#answer-key dd { margin: 2px 0 10px; }
+#answer-key dd:last-child { margin-bottom: 0; }

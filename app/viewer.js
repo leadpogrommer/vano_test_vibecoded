@@ -9,6 +9,10 @@ function svg(tag, attributes = {}) {
 }
 
 let questions = [];
+let mode = null;
+const decks = { viewer: [], test: [] };
+let viewerPosition = 0;
+let answerForm;
 let index = 0;
 let imageSize = null;
 let selected = null;
@@ -73,31 +77,18 @@ function drawFigure() {
     const muted = selected !== null && selected !== item.labelIndex;
     const group = svg('g', { class: muted ? 'annotation is-muted' : 'annotation' });
     for (const [x, y] of item.points) addArrow(group, item.badgeX, item.badgeY, left + x * scale, top + y * scale);
+    drawing.append(group);
+    if (mode === 'test') continue;
     const number = svg('text', { x: item.badgeX, y: item.badgeY, class: 'callout-text' });
     number.textContent = item.labelIndex + 1;
     group.append(svg('circle', { cx: item.badgeX, cy: item.badgeY, r: 10, class: 'callout' }), number);
-    drawing.append(group);
   }
   el('drawing').replaceChildren(drawing);
 }
 
-async function showQuestion(nextIndex) {
-  if (nextIndex < 0 || nextIndex >= questions.length) return;
-  index = nextIndex;
-  const request = ++renderId;
-  const question = questions[index];
-  selected = null;
-  imageSize = null;
-  el('drawing').replaceChildren();
-  el('questions').value = index;
-  el('slide-number').textContent = 'Slide ' + question.slide_num;
-  el('caption').textContent = question.slide_title;
-  el('figure-title').textContent = question.slide_title;
-  el('label-count').textContent = question.labels.length;
-  el('position').textContent = 'Question ' + (index + 1) + ' of ' + questions.length;
-  el('prev').disabled = index === 0;
-  el('next').disabled = index === questions.length - 1;
-  el('labels').replaceChildren(...question.labels.map(({ label }, i) => {
+function showLabels(labels) {
+  el('label-count').textContent = labels.length;
+  el('labels').replaceChildren(...labels.map(({ label }, i) => {
     const li = document.createElement('li');
     const button = document.createElement('button');
     button.className = 'label';
@@ -111,6 +102,30 @@ async function showQuestion(nextIndex) {
     li.append(button);
     return li;
   }));
+}
+
+async function showQuestion(nextIndex) {
+  if (nextIndex < 0 || nextIndex >= questions.length) return;
+  index = nextIndex;
+  const request = ++renderId;
+  const question = questions[index];
+  const testing = mode === 'test';
+  selected = null;
+  imageSize = null;
+  el('drawing').replaceChildren();
+  el('questions').value = index;
+  el('slide-number').textContent = testing ? 'Test' : 'Slide ' + question.slide_num;
+  el('caption').lang = testing ? 'en' : 'ru';
+  el('caption').textContent = testing ? 'Identify the specimen and labeled structure' : question.slide_title;
+  el('figure-title').textContent = testing ? 'Specimen with arrows pointing to one structure' : question.slide_title;
+  el('position').textContent = 'Question ' + (index + 1) + ' of ' + questions.length;
+  el('prev').disabled = index === 0;
+  el('next').disabled = index === questions.length - 1;
+  el('labels-title').textContent = testing ? 'Your answers' : 'Labels';
+  el('label-count').hidden = testing;
+  el('labels').hidden = testing;
+  showLabels(testing ? [] : question.labels);
+  answerForm.show(testing ? question : null);
   const status = el('image-status');
   status.textContent = 'Loading image…';
   status.hidden = false;
@@ -127,30 +142,75 @@ async function showQuestion(nextIndex) {
   }
 }
 
+function shuffledTest() {
+  const shuffled = decks.test.slice();
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function openStartScreen() {
+  const previousMode = mode;
+  if (mode === 'viewer') viewerPosition = index;
+  mode = null;
+  questions = [];
+  renderId++;
+  imageSize = null;
+  el('viewer').hidden = true;
+  el('study-controls').hidden = true;
+  el('start-screen').hidden = false;
+  if (previousMode) el(previousMode + '-mode').focus();
+}
+
+function startMode(nextMode) {
+  mode = nextMode;
+  const testing = mode === 'test';
+  if (testing) answerForm.reset();
+  questions = testing ? shuffledTest() : decks.viewer;
+  el('start-screen').hidden = true;
+  el('study-controls').hidden = false;
+  el('viewer').hidden = false;
+  el('questions').replaceChildren(...questions.map((question, i) => new Option(
+    mode === 'test' ? 'Question ' + (i + 1) : (i + 1) + '. ' + question.slide_title, i
+  )));
+  showQuestion(testing ? 0 : viewerPosition);
+  el('caption').focus();
+}
+
 async function init() {
   try {
-    questions = await window.atlas.readQuestions();
-    if (!questions.length) {
+    decks.viewer = await window.atlas.readQuestions();
+    if (!decks.viewer.length) {
       el('status').textContent = 'No questions in slides.json.';
       return;
     }
     const picker = el('questions');
-    questions.forEach((question, i) => picker.add(new Option((i + 1) + '. ' + question.slide_title, i)));
-    picker.disabled = false;
+    decks.test = decks.viewer.flatMap(question =>
+      question.labels.map(label => ({ ...question, labels: [label] }))
+    );
+    answerForm = createAnswerForm(decks.viewer);
+    for (const name of Object.keys(decks)) {
+      const button = el(name + '-mode');
+      button.disabled = decks[name].length === 0;
+      button.addEventListener('click', () => startMode(name));
+    }
+    el('home').addEventListener('click', openStartScreen);
     picker.addEventListener('change', () => showQuestion(Number(picker.value)));
     el('prev').addEventListener('click', () => showQuestion(index - 1));
     el('next').addEventListener('click', () => showQuestion(index + 1));
     document.addEventListener('keydown', event => {
-      if (event.target === picker || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!mode || event.target === picker || event.target instanceof HTMLInputElement ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
         showQuestion(index + (event.key === 'ArrowRight' ? 1 : -1));
       }
     });
     el('status').hidden = true;
-    el('viewer').hidden = false;
     new ResizeObserver(drawFigure).observe(el('stage'));
-    await showQuestion(0);
+    openStartScreen();
   } catch (error) {
     el('status').hidden = false;
     el('status').textContent = 'Unable to open the question data. ' + error.message;

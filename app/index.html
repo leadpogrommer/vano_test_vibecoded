@@ -6,19 +6,30 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' file:; base-uri 'none'; object-src 'none'">
   <title>Slide Atlas</title>
   <link rel="stylesheet" href="viewer.css">
+  <script defer src="answers.js"></script>
   <script defer src="viewer.js"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Slide Atlas</div>
-    <div class="picker"><label for="questions">Question index</label><select id="questions" aria-label="Select a question" disabled></select></div>
+    <div class="picker" id="study-controls" hidden>
+      <button id="home" type="button">← Start screen</button>
+      <label for="questions">Question index</label><select id="questions" aria-label="Select a question"></select>
+    </div>
   </header>
   <main>
     <p id="status" role="status">Loading questions…</p>
+    <section id="start-screen" aria-labelledby="start-heading" hidden>
+      <h1 id="start-heading">Choose a study mode</h1>
+      <div class="mode-choices">
+        <button id="viewer-mode" type="button"><strong>Open viewer</strong><span>Explore the slides with their labels and arrows.</span></button>
+        <button id="test-mode" type="button"><strong>Start test</strong><span>Identify each specimen and the structure indicated by its arrows.</span></button>
+      </div>
+    </section>
     <article id="viewer" hidden>
       <header class="question-header">
         <p class="eyebrow" id="slide-number"></p>
-        <h1 id="caption" lang="ru"></h1>
+        <h1 id="caption" lang="ru" tabindex="-1"></h1>
       </header>
       <div class="workspace">
         <div id="stage">
@@ -28,6 +39,26 @@
         <aside aria-labelledby="labels-title">
           <div class="legend-heading"><h2 id="labels-title">Labels</h2><span id="label-count"></span></div>
           <ol id="labels" lang="ru"></ol>
+          <form id="answers" hidden autocomplete="off">
+            <div class="answer-field">
+              <label for="answer-title">Image title</label>
+              <input id="answer-title" lang="ru" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="title-options" required spellcheck="false">
+              <ul id="title-options" class="suggestions" role="listbox" aria-label="Image titles" lang="ru" hidden></ul>
+            </div>
+            <div class="answer-field">
+              <label for="answer-label">Label</label>
+              <input id="answer-label" lang="ru" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="label-options" required spellcheck="false">
+              <ul id="label-options" class="suggestions" role="listbox" aria-label="Labels" lang="ru" hidden></ul>
+            </div>
+            <button type="submit">Check answers</button>
+            <div id="feedback" role="status">
+              <p id="verdict"></p>
+              <dl id="answer-key" hidden>
+                <dt>Correct image title</dt><dd id="correct-title" lang="ru"></dd>
+                <dt>Correct label</dt><dd id="correct-label" lang="ru"></dd>
+              </dl>
+            </div>
+          </form>
         </aside>
       </div>
       <nav class="navigation" aria-label="Question navigation">
