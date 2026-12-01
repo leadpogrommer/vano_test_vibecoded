@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' file:; base-uri 'none'; object-src 'none'">
+  <title>Slide Atlas</title>
+  <link rel="stylesheet" href="viewer.css">
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Slide Atlas</div>
+    <div class="picker"><label for="questions">Question index</label><select id="questions" aria-label="Select a question" disabled></select></div>
+  </header>
+  <main>
+    <p id="status" role="status">Loading questions…</p>
+    <article id="viewer" hidden>
+      <header class="question-header">
+        <p class="eyebrow" id="slide-number"></p>
+        <h1 id="caption" lang="ru"></h1>
+      </header>
+      <div class="workspace">
+        <div id="stage">
+          <svg id="figure" role="img" aria-labelledby="figure-title"><title id="figure-title"></title><g id="drawing"></g></svg>
+          <p id="image-status" role="status" hidden></p>
+        </div>
+        <aside aria-labelledby="labels-title">
+          <div class="legend-heading"><h2 id="labels-title">Labels</h2><span id="label-count"></span></div>
+          <ol id="labels" lang="ru"></ol>
+        </aside>
+      </div>
+      <nav class="navigation" aria-label="Question navigation">
+        <span id="position" aria-live="polite"></span>
+        <div><button id="prev" type="button"><span aria-hidden="true">←</span> Previous</button><button id="next" type="button">Next <span aria-hidden="true">→</span></button></div>
+      </nav>
+    </article>
+  </main>
+</body>
+</html>

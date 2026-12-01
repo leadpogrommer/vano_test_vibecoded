@@ -1,0 +1,10 @@
+{
+  "name": "slide-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An offline viewer for annotated microscopy questions",
+  "main": "app/main.cjs",
+  "scripts": {
+    "start": "node app/start.cjs"
+  }
+}
