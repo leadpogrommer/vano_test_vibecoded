@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 
 function findElectron() {
   try {
@@ -36,6 +36,10 @@ if (!executable) {
 }
 const environment = { ...process.env };
 delete environment.ELECTRON_RUN_AS_NODE;
-const child = spawn(executable, [path.join(__dirname, '..'), ...process.argv.slice(2)], { stdio: 'inherit', env: environment });
+const root = path.join(__dirname, '..');
+const build = spawnSync(process.execPath, [path.join(root, 'scripts', 'build_web.mjs')], { stdio: 'inherit', env: environment });
+if (build.error) console.error(build.error.message);
+if (build.status !== 0) process.exit(build.status ?? 1);
+const child = spawn(executable, [root, ...process.argv.slice(2)], { stdio: 'inherit', env: environment });
 child.on('error', error => { console.error(error.message); process.exitCode = 1; });
 child.on('exit', (code, signal) => { process.exitCode = code ?? (signal ? 1 : 0); });

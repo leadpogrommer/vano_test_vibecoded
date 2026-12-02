@@ -7,7 +7,18 @@
   "scripts": {
     "start": "npm run build:web && python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/web",
     "start:desktop": "node app/start.cjs",
-    "build:web": "python3 scripts/build_web.py",
-    "build:win": "python scripts/build_windows.py"
+    "typecheck": "tsc --noEmit",
+    "build:web": "npm run typecheck && node scripts/build_web.mjs",
+    "build:win": "npm run typecheck && python scripts/build_windows.py"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
   }
 }
