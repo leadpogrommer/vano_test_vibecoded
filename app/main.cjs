@@ -15,7 +15,7 @@ ipcMain.handle('questions:read', async () => {
 
 function openViewer() {
   const window = new BrowserWindow({
-    title: 'Slide Atlas', width: 1280, height: 900, minWidth: 680, minHeight: 540,
+    title: 'Vano test', width: 1280, height: 900, minWidth: 680, minHeight: 540,
     backgroundColor: '#f7f8f4', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false }
   });

@@ -1,4 +1,4 @@
-name: Deploy Slide Atlas to Pages
+name: Deploy Vano test to Pages
 
 on:
   push:

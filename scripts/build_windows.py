@@ -11,6 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+APP_NAME = "Vano test"
 VERSION = "43.8.9"
 RUNTIME = f"electron-v{VERSION}-win32-x64.zip"
 URL = f"https://github.com/electron/electron/releases/download/v{VERSION}/{RUNTIME}"
@@ -34,11 +35,11 @@ def build(runtime, output):
         for entry in electron.infolist():
             if entry.is_dir() or entry.filename == "resources/default_app.asar":
                 continue
-            name = "Slide Atlas.exe" if entry.filename == "electron.exe" else entry.filename
-            with electron.open(entry) as source, release.open("Slide Atlas/" + name, "w") as dest:
+            name = f"{APP_NAME}.exe" if entry.filename == "electron.exe" else entry.filename
+            with electron.open(entry) as source, release.open(f"{APP_NAME}/{name}", "w") as dest:
                 shutil.copyfileobj(source, dest)
         for file in sorted([ROOT / "package.json", manifest, *images, *app_files]):
-            release.write(file, "Slide Atlas/resources/app/" + file.relative_to(ROOT).as_posix())
+            release.write(file, f"{APP_NAME}/resources/app/" + file.relative_to(ROOT).as_posix())
 
 
 def main():
@@ -46,7 +47,8 @@ def main():
     parser.add_argument("--runtime-zip", type=Path, help="Use a previously downloaded runtime ZIP")
     args = parser.parse_args()
     version = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
-    output = ROOT / "dist" / f"Slide-Atlas-{version}-windows-x64.zip"
+    archive_name = APP_NAME.replace(" ", "-")
+    output = ROOT / "dist" / f"{archive_name}-{version}-windows-x64.zip"
     output.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         runtime = args.runtime_zip
