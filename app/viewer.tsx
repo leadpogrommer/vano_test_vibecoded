@@ -1,24 +1,28 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AnswerForm, TestStats, createChoices, emptyAttempt } from './answers';
+import { AnswerForm, TestStats, emptyAttempt } from './answers';
 import type { Attempt } from './answers';
 import { Figure } from './figure';
-import { createTestDeck, readQuestions, shuffle } from './questions';
-import type { Question, TestQuestion } from './questions';
+import { createTestDeck, minTestOptions, prepareTest, readQuestions } from './questions';
+import type { Question, TestQuestion, TestSetup } from './questions';
 
 type Mode = 'viewer' | 'test';
 type Session = { mode: 'viewer'; index: number } | { mode: 'test'; index: number; deck: TestQuestion[] };
 
 interface Decks {
   viewer: Question[];
-  test: TestQuestion[];
-  choices: ReturnType<typeof createChoices>;
+  test: TestSetup;
+}
+
+function questionResult(attempt?: Attempt) {
+  if (!attempt?.result) return undefined;
+  return attempt.result.title && attempt.result.label ? 'correct' : 'incorrect';
 }
 
 function Workspace({ question, quiz }: { question: Question; quiz: ReactNode }) {
   const [selected, setSelected] = useState<number | null>(null);
-  return <div className="workspace">
+  return <div className={quiz ? 'workspace workspace--test' : 'workspace'}>
     <Figure question={question} selected={selected} testing={Boolean(quiz)} />
     <aside aria-labelledby="labels-title">
       <div className="legend-heading">
@@ -42,6 +46,7 @@ function App() {
   const [status, setStatus] = useState('Loading questions…');
   const [session, setSession] = useState<Session | null>(null);
   const [attempts, setAttempts] = useState<Record<number, Attempt>>({});
+  const [preferredOptionCount, setPreferredOptionCount] = useState(6);
   const viewerPosition = useRef(0);
   const returnFocus = useRef<Mode>(null);
   const viewerButton = useRef<HTMLButtonElement>(null);
@@ -54,6 +59,9 @@ function App() {
   const question = questions?.[index];
   const testQuestion = session?.mode === 'test' ? session.deck[index] : null;
   const count = questions?.length ?? 0;
+  const maxOptions = decks?.test.maxOptions ?? 0;
+  const minOptions = Math.min(minTestOptions, maxOptions);
+  const optionCount = Math.min(preferredOptionCount, maxOptions);
 
   useEffect(() => {
     const request = new AbortController();
@@ -63,7 +71,7 @@ function App() {
         setStatus('No questions in slides.json.');
         return;
       }
-      setDecks({ viewer: questions, test: createTestDeck(questions), choices: createChoices(questions) });
+      setDecks({ viewer: questions, test: prepareTest(questions) });
     }).catch((error: unknown) => {
       if (!request.signal.aborted) {
         const detail = error instanceof Error ? error.message : String(error);
@@ -103,9 +111,9 @@ function App() {
   }, [mode, index, showQuestion]);
 
   function startTest() {
-    if (!decks) return;
+    if (!decks || !optionCount) return;
     setAttempts({});
-    setSession({ mode: 'test', index: 0, deck: shuffle(decks.test) });
+    setSession({ mode: 'test', index: 0, deck: createTestDeck(decks.test, optionCount) });
   }
 
   function openStartScreen() {
@@ -116,7 +124,10 @@ function App() {
   }
 
   function updateAttempt(update: (attempt: Attempt) => Attempt) {
-    setAttempts(current => ({ ...current, [index]: update(current[index] ?? emptyAttempt) }));
+    setAttempts(current => {
+      const attempt = current[index] ?? emptyAttempt;
+      return attempt.result ? current : { ...current, [index]: update(attempt) };
+    });
   }
 
   return <>
@@ -126,10 +137,14 @@ function App() {
         <button id="home" type="button" onClick={openStartScreen}>← Start screen</button>
         <label htmlFor="questions">Question index</label>
         <select id="questions" ref={picker} aria-label="Select a question" value={index}
+          data-result={mode === 'test' ? questionResult(attempts[index]) : undefined}
           onChange={event => showQuestion(Number(event.target.value))}>
-          {questions.map((item, i) => <option key={i} value={i}>
-            {mode === 'test' ? `Question ${i + 1}` : `${i + 1}. ${item.slide_title}`}
-          </option>)}
+          {questions.map((item, i) => {
+            if (mode === 'viewer') return <option key={i} value={i}>{i + 1}. {item.slide_title}</option>;
+            const result = questionResult(attempts[i]);
+            const status = result === 'correct' ? ' · Correct' : result === 'incorrect' ? ' · Incorrect' : '';
+            return <option key={i} value={i} data-result={result}>Question {i + 1}{status}</option>;
+          })}
         </select>
       </div>}
     </header>
@@ -142,9 +157,19 @@ function App() {
             onClick={() => setSession({ mode: 'viewer', index: viewerPosition.current })}>
             <strong>Open viewer</strong><span>Explore the slides with their labels and arrows.</span>
           </button>
-          <button id="test-mode" ref={testButton} type="button" disabled={!decks.test.length} onClick={startTest}>
-            <strong>Start test</strong><span>Identify each specimen and the structure indicated by its arrows.</span>
-          </button>
+          <form className="test-setup" onSubmit={event => { event.preventDefault(); startTest(); }}>
+            <p>Identify each specimen and the structure indicated by its arrows.</p>
+            {maxOptions > 0 ? <div className="test-settings">
+              <label htmlFor="test-option-count">Options per list</label>
+              <select id="test-option-count" value={optionCount} onChange={event => setPreferredOptionCount(Number(event.target.value))}>
+                {Array.from({ length: maxOptions - minOptions + 1 }, (_, index) => {
+                  const value = minOptions + index;
+                  return <option key={value} value={value}>{value}</option>;
+                })}
+              </select>
+            </div> : <p>No questions are available for the test.</p>}
+            <button id="test-mode" ref={testButton} type="submit" disabled={!maxOptions}>Start test</button>
+          </form>
         </div>
       </section>}
       {mode && question && decks && <article id="viewer">
@@ -155,7 +180,7 @@ function App() {
           </h1>
           {testQuestion && <TestStats attempts={attempts} total={count} />}
         </header>
-        <Workspace key={index} question={question} quiz={testQuestion ? <AnswerForm question={testQuestion} choices={decks.choices}
+        <Workspace key={index} question={question} quiz={testQuestion ? <AnswerForm question={testQuestion}
           attempt={attempts[index] ?? emptyAttempt} onAttemptChange={updateAttempt} /> : null} />
         <nav className="navigation" aria-label="Question navigation">
           <span id="position" aria-live="polite">Question {index + 1} of {count}</span>
